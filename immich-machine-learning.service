@@ -6,7 +6,8 @@ Documentation=https://github.com/immich-app/immich
 User=immich
 Group=immich
 Type=simple
-Restart=on-failure
+Restart=always
+RestartSec=5
 UMask=0077
 
 WorkingDirectory=/var/lib/immich/app
