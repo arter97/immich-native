@@ -104,6 +104,8 @@ sudo apt install --no-install-recommends \
         libio-compress-brotli-perl \
         pigz \
         liblcms2-2 \
+        curl \
+        git \
         wget
 ```
 
