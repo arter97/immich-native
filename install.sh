@@ -243,6 +243,7 @@ set -a
 : "\${MACHINE_LEARNING_CACHE_FOLDER:=$IMMICH_PATH/cache}"
 : "\${TRANSFORMERS_CACHE:=$IMMICH_PATH/cache}"
 : "\${HF_HOME:=$IMMICH_PATH/cache/hf-cache}"
+: "\${MACHINE_LEARNING_MODEL_ARENA:=false}"
 
 exec gunicorn immich_ml.main:app \\
 	-k immich_ml.config.CustomUvicornWorker \\
