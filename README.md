@@ -120,6 +120,8 @@ sudo apt install --no-install-recommends \
         libany-uri-escape-perl \
         libmojolicious-perl \
         libfile-slurper-perl \
+        libio-compress-brotli-perl \
+        pigz \
         liblcms2-2 \
         wget \
         libgl1
