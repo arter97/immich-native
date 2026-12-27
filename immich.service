@@ -4,6 +4,8 @@ Documentation=https://github.com/immich-app/immich
 Requires=redis-server.service
 Requires=postgresql.service
 Requires=immich-machine-learning.service
+After=redis-server.service
+After=postgresql.service
 
 [Service]
 User=immich
