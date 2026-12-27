@@ -207,6 +207,14 @@ Immich will additionally use localhost's 3003 ports.
 
 Please add firewall rules and [apply https proxy](https://docs.immich.app/administration/reverse-proxy) and secure your Immich instance.
 
+## Admin commands
+
+Immich's [server commands](https://docs.immich.app/administration/server-commands) (e.g., resetting the admin password) are available from `start.sh`:
+
+``` bash
+sudo -u immich /var/lib/immich/app/start.sh immich-admin help
+```
+
 ## Uninstallation
 
 ``` bash
