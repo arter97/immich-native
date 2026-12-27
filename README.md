@@ -104,8 +104,7 @@ sudo apt install --no-install-recommends \
         libio-compress-brotli-perl \
         pigz \
         liblcms2-2 \
-        wget \
-        libgl1
+        wget
 ```
 
 A separate Python's virtualenv will be stored to `/var/lib/immich`.
