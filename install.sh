@@ -2,13 +2,29 @@
 
 set -xeuo pipefail
 
-REV=v3.4.3
+REV=v4.0.1
 
 IMMICH_PATH=/var/lib/immich
 APP=$IMMICH_PATH/app
 
 if ! command -v pnpm >/dev/null 2>&1; then
   echo "pnpm is not activated, please follow README's Node.js setup"
+  exit 1
+fi
+
+# immich-server uses JavaScript APIs that are not available in older Node.js
+NODE_TARGET_VERSION=26
+if [ "$(node -p 'parseInt(process.versions.node)')" -lt "$NODE_TARGET_VERSION" ]; then
+  echo "Node.js v$NODE_TARGET_VERSION or higher is required, but $(node -v) is installed"
+  exit 1
+fi
+
+# immich-server links against the system's libvips
+# https://github.com/immich-app/immich/blob/main/native/README.md
+VIPS_TARGET_VERSION=8.19
+if ! pkg-config --atleast-version="$VIPS_TARGET_VERSION" vips; then
+  echo "libvips-dev $VIPS_TARGET_VERSION or higher is required, please follow README's libvips setup"
+  echo "Detected version: $(pkg-config --modversion vips 2>/dev/null || echo none)"
   exit 1
 fi
 
@@ -105,21 +121,19 @@ sed -i \
 ./install.sh
 rm install.sh
 
-# https://github.com/lovell/sharp/blob/main/src/common.h#L20
-VIPS_LOCAL_VERSION="$(pkg-config --modversion vips || true)"
-VIPS_TARGET_VERSION="8.18.7"
-SHARP_USE_GLOBAL_LIBVIPS=false
-if [ -n "$VIPS_LOCAL_VERSION" ] && [[ "$(printf '%s\n' "$VIPS_TARGET_VERSION" "$VIPS_LOCAL_VERSION" | sort -V | tail -n1)" == "$VIPS_LOCAL_VERSION" ]]; then
-  echo "Local libvips-dev is installed, building sharp against it"
-  SHARP_USE_GLOBAL_LIBVIPS=true
-elif [ -n "$VIPS_LOCAL_VERSION" ]; then
-  echo "Local libvips-dev is installed, but it's too out-of-date"
-  echo "Detected $VIPS_LOCAL_VERSION, but $VIPS_TARGET_VERSION or higher is required"
-  sleep 5
-fi
+# Install Rust for @immich/native-core, pinned to the version used by Immich
+RUST_VERSION="$(sed -n 's/^channel = "\(.*\)"$/\1/p' native/crates/native_core_ffi/rust-toolchain.toml)"
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- \
+  -y \
+  --no-modify-path \
+  --profile minimal \
+  --default-toolchain "$RUST_VERSION"
+export PATH="$HOME/.cargo/bin:$PATH"
 
 # immich-server, web, and core plugin
+# sharp is only used while building web, use its prebuilt binary
 SHARP_IGNORE_GLOBAL_LIBVIPS=true pnpm \
+  --filter @immich/native-core \
   --filter @immich/sdk \
   --filter @immich/plugin-sdk \
   --filter @immich/plugin-core \
@@ -127,18 +141,11 @@ SHARP_IGNORE_GLOBAL_LIBVIPS=true pnpm \
   --filter immich-web \
   install --frozen-lockfile --force
 
+pnpm --filter @immich/native-core build
 pnpm --filter @immich/sdk --filter @immich/plugin-sdk --filter immich build
 pnpm --filter @immich/sdk --filter immich-web build
 pnpm --filter @immich/sdk --filter @immich/plugin-sdk --filter @immich/plugin-core build
-if [ "$SHARP_USE_GLOBAL_LIBVIPS" = true ]; then
-  SHARP_FORCE_GLOBAL_LIBVIPS=true pnpm --filter immich --prod --no-optional deploy "$SERVER_PRUNED"
-  SHARP_FORCE_GLOBAL_LIBVIPS=true pnpm \
-    --config.verify-deps-before-run=false \
-    --dir "$SERVER_PRUNED/node_modules/sharp" \
-    exec npm run build
-else
-  SHARP_IGNORE_GLOBAL_LIBVIPS=true pnpm --filter immich --prod deploy "$SERVER_PRUNED"
-fi
+pnpm --filter immich --prod --no-optional deploy "$SERVER_PRUNED"
 
 cp -a "$SERVER_PRUNED/." $APP/
 cp -a web/build $APP/www
@@ -235,7 +242,6 @@ set -a
 : "\${MACHINE_LEARNING_CACHE_FOLDER:=$IMMICH_PATH/cache}"
 : "\${TRANSFORMERS_CACHE:=$IMMICH_PATH/cache}"
 : "\${HF_HOME:=$IMMICH_PATH/cache/hf-cache}"
-: "\${MACHINE_LEARNING_MODEL_REVISION:=v2}"
 
 exec gunicorn immich_ml.main:app \\
 	-k immich_ml.config.CustomUvicornWorker \\
@@ -255,6 +261,10 @@ if [ -e "$IMMICH_PATH/env" ]; then
     # Simply change MACHINE_LEARNING_HOST to IMMICH_HOST
     sed -i -e 's/MACHINE_LEARNING_HOST/IMMICH_HOST/g' "$IMMICH_PATH/env"
   fi
+  if grep -q "^IMMICH_MACHINE_LEARNING_URL=" "$IMMICH_PATH/env"; then
+    # Deprecated since Immich v4
+    sed -i -e 's/^IMMICH_MACHINE_LEARNING_URL=/IMMICH_CONFIG_MACHINE_LEARNING_URLS=/' "$IMMICH_PATH/env"
+  fi
 fi
 
 # Cleanup
@@ -264,6 +274,8 @@ rm -rf \
   $IMMICH_PATH/home/.wget-hsts \
   $IMMICH_PATH/home/.pnpm \
   $IMMICH_PATH/home/.local/share/pnpm \
+  $IMMICH_PATH/home/.cargo \
+  $IMMICH_PATH/home/.rustup \
   $IMMICH_PATH/home/.cache
 
 echo

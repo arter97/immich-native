@@ -8,7 +8,7 @@ This repository provides instructions and helper scripts to install [Immich](htt
 
  * This guide installs Immich to `/var/lib/immich`. To change it, replace it to the directory you want in this README, `install.sh`, `immich.service`, `immich-machine-learning.service`.
 
- * The [install.sh](install.sh) script currently is using Immich v3.4.3. It should be noted that due to the fast-evolving nature of Immich, the install script may get broken if you replace the `$REV` to something more recent.
+ * The [install.sh](install.sh) script currently is using Immich v4.0.1. It should be noted that due to the fast-evolving nature of Immich, the install script may get broken if you replace the `$REV` to something more recent.
 
  * `mimalloc` is deliberately disabled as this is a native install and sharing system library makes more sense.
 
@@ -18,7 +18,11 @@ This repository provides instructions and helper scripts to install [Immich](htt
 
  * JPEG XL/RAW support may differ official Immich due to base-image's dependency differences.
 
- * For HEIF support, see [below](#HEIF-Support).
+ * HDR previews in JPEG require libvips built with libultrahdr, otherwise they are saved as SDR. Set the preview format to JPEG XL from the web UI if you want HDR previews.
+
+ * FUTO Backups is unavailable, as it requires `restic` and `restic-proxy` that are bundled with the official Docker image.
+
+ * If you are upgrading from Immich v3, see [below](#upgrading-from-v3).
 
  * For hardening ImageMagick against malicious uploads, see [below](#ImageMagick-Security-Policy).
 
@@ -38,17 +42,35 @@ sudo corepack enable
 
  * [Redis](https://redis.io/docs/latest/operate/oss_and_stack/install/archive/install-redis/install-redis-on-linux)
 
-As the time of writing, Node.js v24 LTS, PostgreSQL 18 and Redis 8.4.0 was used.
+As the time of writing, Node.js v26 LTS, PostgreSQL 19 and Redis 8.12.2 was used.
+
+Node.js v26 or higher is required.
 
  * [pgvector](https://github.com/pgvector/pgvector)
 
 pgvector is included in the official PostgreSQL's APT repository:
 
 ``` bash
-sudo apt install postgresql(-18)-pgvector
+sudo apt install postgresql(-19)-pgvector
 ```
 
  * [VectorChord](https://docs.vectorchord.ai/vectorchord/getting-started/installation.html)
+
+VectorChord v0.4 or higher is required.
+
+ * [libvips](https://github.com/libvips/libvips)
+
+Immich links against the system's libvips to process images, including HEIF images used by Apple devices.
+
+libvips 8.19 or higher is required and the version provided by the distro is typically too old.
+
+For Ubuntu, see my [arter97/libvips PPA](https://launchpad.net/~arter97/+archive/ubuntu/libvips) to install the latest `libvips`:
+
+``` bash
+sudo add-apt-repository ppa:arter97/libvips
+sudo apt install libvips-dev libraw-dev
+sudo apt remove libvips*t64
+```
 
  * [FFmpeg](https://github.com/FFmpeg/FFmpeg)
 
@@ -61,10 +83,10 @@ or use [FFmpeg Static Builds](https://johnvansickle.com/ffmpeg) and install it t
 Adding [Jellyfin APT repository](https://jellyfin.org/downloads/server) will automatically provide updates.
 Follow the instructions and press Control+C when `jellyfin` package is about to get installed to abort.
 You only need the repository, not the `jellyfin` package itself.
-After that, install `jellyfin-ffmpeg7`:
+After that, install `jellyfin-ffmpeg8`:
 
 ``` bash
-sudo apt install jellyfin-ffmpeg7
+sudo apt install jellyfin-ffmpeg8
 ```
 
 ### Other APT packages
@@ -166,6 +188,8 @@ In summary, the `install.sh` script does the following:
 
 #### 1. Clones and builds Immich.
 
+  * Rust is temporarily installed to `/var/lib/immich/home` during the build.
+
 #### 2. Installs Immich to `/var/lib/immich` with minor patches.
 
   * Sets up a dedicated Python venv to `/var/lib/immich/app/machine-learning/venv`.
@@ -211,23 +235,13 @@ postgres=# \q
 # Review /var/log/apt/history.log and remove packages you've installed
 ```
 
-## HEIF Support
+## Upgrading from v3
 
- * Apple devices use HEIF images instead of JPG.
+ * Read Immich's [v4 migration guide](https://immich.app/blog/v4-migration) first.
 
- * Immich supports HEIF but installing it natively requires building [Sharp](https://github.com/lovell/sharp) from source.
+ * Before running `install.sh`, upgrade Node.js, libvips and VectorChord to the versions required [above](#1-install-dependencies).
 
- * Building Sharp from source in turn requires the latest `libvips-dev` to be installed.
-
- * For Ubuntu, see my [arter97/libvips PPA](https://launchpad.net/~arter97/+archive/ubuntu/libvips) to install the latest `libvips`:
-
-``` bash
-sudo add-apt-repository ppa:arter97/libvips
-sudo apt install libvips-dev libraw-dev
-sudo apt remove libvips*t64
-```
-
- * If you installed the latest `libvips-dev`, the install script will detect this automatically and proceed to install Sharp from source.
+ * Environment variables now override and lock the settings from the web UI. `IMMICH_MACHINE_LEARNING_URL` from the `env` file is one of them, which `install.sh` renames to `IMMICH_CONFIG_MACHINE_LEARNING_URLS`. If you have configured the machine learning URL from the web UI, remove it from the `env` file to keep using yours.
 
 ## ImageMagick Security Policy
 
