@@ -80,7 +80,7 @@ fi
 BASEDIR=$(dirname "$0")
 umask 077
 
-rm -rf $APP $APP/../i18n
+rm -rf $APP $IMMICH_PATH/i18n
 mkdir -p $APP
 
 # Wipe pnpm, uv, etc
@@ -156,7 +156,6 @@ cp -a packages/plugin-core/dist $APP/plugins/immich-plugin-core/
 cp -a packages/plugin-core/manifest.json $APP/plugins/immich-plugin-core/
 cp -a pnpm-lock.yaml $APP/
 cp -a LICENSE $APP/
-cp -a i18n $APP/../
 
 # immich-machine-learning
 mkdir -p $APP/machine-learning
