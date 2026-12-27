@@ -256,13 +256,33 @@ postgres=# \q
  * As defense-in-depth, add the following rules inside `<policymap>` of the system `policy.xml`:
 
 ``` xml
-  <!-- Immich base image policy -->
-  <policy domain="coder" rights="none" pattern="MSL" />
-  <policy domain="coder" rights="none" pattern="EPHEMERAL" />
-  <policy domain="coder" rights="none" pattern="HTTPS" />
-  <policy domain="coder" rights="none" pattern="HTTP" />
-  <policy domain="coder" rights="none" pattern="FILE" />
-  <policy domain="coder" rights="none" pattern="FTP" />
-  <policy domain="coder" rights="none" pattern="VIDEO" />
+  <!-- Based on Immich base image policy -->
   <policy domain="delegate" rights="none" pattern="*" />
+  <policy domain="filter" rights="none" pattern="*" />
+  <policy domain="coder" rights="none" pattern="MSL" />
+  <policy domain="module" rights="none" pattern="MSL" />
+  <policy domain="coder" rights="none" pattern="MVG" />
+  <policy domain="module" rights="none" pattern="MVG" />
+  <policy domain="coder" rights="none" pattern="URL" />
+  <policy domain="module" rights="none" pattern="URL" />
+  <policy domain="coder" rights="none" pattern="HTTP" />
+  <policy domain="module" rights="none" pattern="HTTP" />
+  <policy domain="coder" rights="none" pattern="HTTPS" />
+  <policy domain="module" rights="none" pattern="HTTPS" />
+  <policy domain="coder" rights="none" pattern="FTP" />
+  <policy domain="module" rights="none" pattern="FTP" />
+  <policy domain="coder" rights="none" pattern="FILE" />
+  <policy domain="coder" rights="none" pattern="VIDEO" />
+  <policy domain="coder" rights="none" pattern="EPHEMERAL" />
+  <policy domain="module" rights="none" pattern="EPHEMERAL" />
+  <policy domain="coder" rights="none" pattern="TEXT" />
+  <policy domain="module" rights="none" pattern="TEXT" />
+  <policy domain="coder" rights="none" pattern="LABEL" />
+  <policy domain="module" rights="none" pattern="LABEL" />
+  <policy domain="path" rights="none" pattern="-" />
+  <policy domain="path" rights="none" pattern="fd:*" />
+  <policy domain="path" rights="none" pattern="@*" />
+  <policy domain="path" rights="none" pattern="*../*" />
 ```
+
+ * The `symlink` rule from the official policy is deliberately left out, as `/var/lib/immich/app/upload` is a symlink and images loaded through ImageMagick (e.g., BMP) would be refused.
