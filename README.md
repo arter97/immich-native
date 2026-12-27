@@ -54,7 +54,7 @@ pgvector is included in the official PostgreSQL's APT repository:
 sudo apt install postgresql(-19)-pgvector
 ```
 
- * [VectorChord](https://docs.vectorchord.ai/vectorchord/getting-started/installation.html)
+ * [VectorChord](https://vchord.pgsty.com/docs/vchord/getting-started/installation/)
 
 VectorChord v0.4 or higher is required.
 
