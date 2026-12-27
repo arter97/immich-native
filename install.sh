@@ -93,6 +93,8 @@ export PATH="$HOME/.local/bin:$PATH"
 
 TMP=/tmp/immich-$(uuidgen)
 SERVER_PRUNED=/tmp/immich-server-pruned-$(uuidgen)
+# pnpm leaves its store at /tmp/.pnpm-store if /tmp is a separate filesystem
+export pnpm_config_store_dir=/tmp/immich-pnpm-store-$(uuidgen)
 if [[ $REV =~ ^[0-9A-Fa-f]+$ ]]; then
   # REV is a full commit hash, full clone is required
   git clone https://github.com/immich-app/immich $TMP
@@ -155,9 +157,6 @@ cp -a packages/plugin-core/manifest.json $APP/plugins/immich-plugin-core/
 cp -a pnpm-lock.yaml $APP/
 cp -a LICENSE $APP/
 cp -a i18n $APP/../
-cd $APP
-pnpm store prune
-cd -
 
 # immich-machine-learning
 mkdir -p $APP/machine-learning
@@ -271,6 +270,7 @@ fi
 rm -rf \
   $TMP \
   $SERVER_PRUNED \
+  $pnpm_config_store_dir \
   $IMMICH_PATH/home/.wget-hsts \
   $IMMICH_PATH/home/.pnpm \
   $IMMICH_PATH/home/.local/share/pnpm \
