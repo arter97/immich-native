@@ -188,12 +188,14 @@ cp -a \
 # Install GeoNames
 mkdir -p $APP/geodata
 cd $APP/geodata
-wget -o - https://download.geonames.org/export/dump/admin1CodesASCII.txt &
-wget -o - https://download.geonames.org/export/dump/admin2Codes.txt &
-wget -o - https://download.geonames.org/export/dump/countryInfo.txt &
-wget -o - https://download.geonames.org/export/dump/cities500.zip &
-wget -o - https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson &
-wait
+# Download in parallel, xargs fails if any of them fails
+xargs -n1 -P5 wget -nv <<EOF
+https://download.geonames.org/export/dump/admin1CodesASCII.txt
+https://download.geonames.org/export/dump/admin2Codes.txt
+https://download.geonames.org/export/dump/countryInfo.txt
+https://download.geonames.org/export/dump/cities500.zip
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson
+EOF
 unzip cities500.zip
 date --iso-8601=seconds | tr -d "\n" > geodata-date.txt
 rm cities500.zip
