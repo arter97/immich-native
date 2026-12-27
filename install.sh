@@ -213,6 +213,12 @@ export PATH=/usr/lib/jellyfin-ffmpeg:$HOME/.local/bin:$PATH
 
 set -a
 . $IMMICH_PATH/env
+
+# Match libuv's thread pool size to CPU cores like the official Docker image
+: "\${CPU_CORES:=\$(nproc)}"
+if [ "\$CPU_CORES" -gt 4 ]; then
+  : "\${UV_THREADPOOL_SIZE:=\$CPU_CORES}"
+fi
 set +a
 
 cd $APP
